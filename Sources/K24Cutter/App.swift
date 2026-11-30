@@ -32,7 +32,7 @@ struct K24CutterApp: App {
         Window("K24 Cutter", id: "main") {
             ContentView()
                 .environmentObject(model)
-                .frame(minWidth: 1100, minHeight: 720)
+                .frame(minWidth: 1300, minHeight: 760)
         }
         .defaultSize(width: 1500, height: 940)
         .commands {
@@ -64,6 +64,11 @@ struct K24CutterApp: App {
                 Button("Back 10s  ⌥← / J") { model.jump(seconds: -10) }
                 Button("Go to Start  Home") { model.goToStart() }
                 Button("Go to End  End") { model.goToEnd() }
+            }
+            CommandMenu("Timeline") {
+                Button("Zoom In  +") { model.zoomIn() }
+                Button("Zoom Out  −") { model.zoomOut() }
+                Button("Zoom to Fit  0") { model.zoomToFit() }
             }
         }
     }

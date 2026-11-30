@@ -79,7 +79,7 @@ struct ExportSheet: View {
                         .lineLimit(1).truncationMode(.middle)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .foregroundStyle(st.outputDir == nil ? .secondary : .primary)
-                    Button("Choose Folder…") { chooseFolder() }
+                    Button("Choose Folder…") { chooseFolder() }.buttonStyle(.big)
                 }
                 LabeledContent("File name:") {
                     Text(fileNameSummary)
@@ -108,30 +108,36 @@ struct ExportSheet: View {
                 }
             }
 
-            HStack {
+            HStack(spacing: 12) {
                 if !st.results.isEmpty {
                     Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(st.results) }
+                        .buttonStyle(.big)
                 }
                 Spacer()
                 if st.running {
                     Button("Cancel Export") { st.exporter?.cancel() }
+                        .buttonStyle(.big)
                 } else {
                     if st.results.isEmpty {
                         Button("Cancel") { close() }
+                            .buttonStyle(.big)
                             .keyboardShortcut(.cancelAction)
                         Button("Export") { start() }
+                            .buttonStyle(.bigProminent)
                             .keyboardShortcut(.defaultAction)
                             .disabled(segments.isEmpty)
                     } else {
                         Button("Export Again") { start() }
+                            .buttonStyle(.big)
                         Button("Close") { close() }
+                            .buttonStyle(.bigProminent)
                             .keyboardShortcut(.defaultAction)
                     }
                 }
             }
         }
         .padding(20)
-        .frame(width: 600)
+        .frame(width: 680)
         .onAppear {
             st.segments = model.exportSegments
             st.outputDir = model.info?.url.deletingLastPathComponent()

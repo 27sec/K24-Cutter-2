@@ -29,7 +29,13 @@ final class EditorModel: ObservableObject {
     static let shared = EditorModel()
 
     @Published var info: MediaInfo?
-    @Published var cursor: Double = 0
+    @Published var cursor: Double = 0 { didSet { keepCursorVisible() } }
+    /// Timeline zoom: 1 = whole file; higher shows `duration / zoom` seconds.
+    @Published var zoom: Double = 1
+    /// Left edge (seconds) of the visible timeline window.
+    @Published var viewStart: Double = 0
+    /// Zoom level when a trackpad pinch began (nil when not pinching).
+    var pinchBase: Double?
     @Published var markIn: Double?
     @Published var markOut: Double?
     @Published var segments: [Segment] = []
@@ -87,6 +93,8 @@ final class EditorModel: ObservableObject {
         selection = []
         markIn = nil
         markOut = nil
+        zoom = 1
+        viewStart = 0
         thumbnails = []
         frameSink.show(nil)
         NSDocumentController.shared.noteNewRecentDocumentURL(info.url)
@@ -158,6 +166,45 @@ final class EditorModel: ObservableObject {
     func jump(seconds: Double) { seek(to: cursor + seconds) }
 
     func goToStart() { seek(to: 0) }
+
+    // MARK: Timeline zoom
+
+    /// Deepest zoom shows about 30 frames across the timeline, one frame ≈ several cm wide.
+    var maxZoom: Double {
+        guard let info else { return 1 }
+        return max(1, info.duration / (30 / fps))
+    }
+    var viewSpan: Double { (info?.duration ?? 1) / zoom }
+
+    /// Sets the zoom, keeping the cursor at the same spot on screen.
+    func setZoom(_ z: Double) {
+        guard let info else { return }
+        let old = viewSpan
+        let rel = old > 0 ? (cursor - viewStart) / old : 0.5
+        zoom = min(max(1, z), maxZoom)
+        let span = viewSpan
+        let r = (0...1).contains(rel) ? rel : 0.5
+        viewStart = min(max(0, cursor - span * r), max(0, info.duration - span))
+    }
+    func zoomIn() { setZoom(zoom * 2) }
+    func zoomOut() { setZoom(zoom / 2) }
+    func zoomToFit() { setZoom(1) }
+
+    /// Shift the visible window by a fraction of its width (scroll wheel / drag).
+    func panTimeline(by seconds: Double) {
+        guard let info else { return }
+        viewStart = min(max(0, viewStart + seconds), max(0, info.duration - viewSpan))
+    }
+
+    private func keepCursorVisible() {
+        guard let info, zoom > 1 else { return }
+        let span = viewSpan
+        if cursor < viewStart || cursor > viewStart + span {
+            // page so the cursor sits near the side it is moving toward
+            let target = cursor < viewStart ? cursor - span * 0.75 : cursor - span * 0.25
+            viewStart = min(max(0, target), max(0, info.duration - span))
+        }
+    }
     func goToEnd() { if let info { seek(to: info.lastFrameTime) } }
 
     func togglePlay() {
@@ -311,6 +358,9 @@ final class EditorModel: ObservableObject {
         case "j": jump(seconds: -10); return true
         case "l": jump(seconds: 10); return true
         case "k": if isPlaying { togglePlay() }; return true
+        case "=", "+": zoomIn(); return true
+        case "-", "_": zoomOut(); return true
+        case "0": zoomToFit(); return true
         default: return false
         }
     }

@@ -34,20 +34,21 @@ struct SegmentPanel: View {
                 if let id = ids.first { model.loadSegmentToMarks(id) }
             }
 
-            VStack(spacing: 6) {
-                Button("Invert All Segments") { model.invertSegments() }
-                    .frame(maxWidth: .infinity)
-                    .disabled(model.info == nil)
-                HStack {
-                    Button("Remove Selected") { model.removeSelected() }
-                        .frame(maxWidth: .infinity)
-                        .disabled(model.selection.isEmpty)
-                    Button("Clear All") { model.clearSegments() }
-                        .frame(maxWidth: .infinity)
-                        .disabled(model.segments.isEmpty)
+            VStack(spacing: 8) {
+                Button { model.invertSegments() } label: {
+                    Text("Invert All Segments").frame(maxWidth: .infinity)
                 }
+                    .disabled(model.info == nil)
+                Button { model.removeSelected() } label: {
+                    Text("Remove Selected").frame(maxWidth: .infinity)
+                }
+                    .disabled(model.selection.isEmpty)
+                Button { model.clearSegments() } label: {
+                    Text("Clear All").frame(maxWidth: .infinity)
+                }
+                    .disabled(model.segments.isEmpty)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.big)
 
             InfoBox()
         }
