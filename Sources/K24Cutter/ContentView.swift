@@ -46,7 +46,7 @@ struct ContentView: View {
             Text("Drop a recorded TV file here").font(.title2).foregroundStyle(.white)
             Text("MPEG-TS / M2TS / MP4 / MKV — cut losslessly with ffmpeg (no re-encode)")
                 .foregroundStyle(.secondary)
-            Button("Open Video…") { model.openPanel() }.buttonStyle(.big)
+            Button("Open Video…") { model.openPanel() }.controlSize(.large)
         }
     }
 }

@@ -12,11 +12,9 @@ macOS app (Swift / SwiftUI) for cutting TV recordings (.ts / .m2ts / .mp4 / .mkv
 3. The app is not notarized, so macOS blocks the first launch. Right-click the app → **Open**, or run:
    `xattr -dr com.apple.quarantine "/Applications/K24 Cutter 2.app"`
 
-## What's new in v1.2
-- **Timeline zoom** to pick cut points frame by frame. Use the −/+ buttons to the right of the timeline, the `+` / `-` / `0` keys, the Timeline menu, a trackpad pinch, or ⌘-scroll. At the deepest zoom about 30 frames fill the timeline, with a tick for every frame and a cursor one frame wide, so a click lands on an exact frame. Scroll to pan; the view follows the cursor during playback and frame stepping. The label between the buttons shows the visible span (e.g. `30 f`, `12 s`); click it to fit the whole file again.
-- **Bigger buttons**: every button is twice its old size.
-- **Clear Marks** and **Update Segment** moved to the left, next to the volume slider.
-- The minimum window size is now 1300×760 to fit the larger controls.
+## Changes since v1.2
+- Removed the timeline zoom and the 2× button size that v1.2 added. The buttons and timeline are as they were in v1.1.
+- **Clear Marks** and **Update Segment** stay on the left, next to the volume slider.
 
 ## What's new in v1.1
 - **Frame-exact cuts**: segments start and end exactly on the marked frames instead of snapping to the previous keyframe, which could start up to about 0.5 s early. See [How cuts work](#how-cuts-work).
@@ -34,14 +32,13 @@ macOS app (Swift / SwiftUI) for cutting TV recordings (.ts / .m2ts / .mp4 / .mkv
 
 ## Usage
 1. Open a file (⌘O) or drag it onto the window.
-2. Move to the start point, press `[` / `I` (or the ⇤ button) = Trim Start. Zoom the timeline in (`+`) to place it on an exact frame.
+2. Move to the start point, press `[` / `I` (or the ⇤ button) = Trim Start.
 3. Move to the end point, press `]` / `O` (or the ⇥ button) = Trim End.
 4. Press `A` / "Add Segment" to add it to the Segment list. Repeat for every part you want to keep.
 5. Click "Export…" and choose the container (same as source / TS / MP4 / MKV) and whether to join into one file or write one file per segment.
 
 ## Keyboard shortcuts
 Space = play/pause · ←/→ = 1 frame · ⇧←/→ = 1 s · ⌥←/→ or J/L = 10 s · PgUp/PgDn = 1 min · Home/End
-`+` / `-` = zoom timeline in / out · `0` = fit whole file · pinch or ⌘-scroll on the timeline = zoom · scroll = pan
 Double-click a segment = load it into the marks for editing, then "Update Segment" · Delete = remove selected segments
 
 ## How cuts work
