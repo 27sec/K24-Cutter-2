@@ -84,12 +84,13 @@ struct ControlPanel: View {
                 Button {
                     model.addSegment()
                 } label: { Label("Add Segment (A)", systemImage: "plus.rectangle.on.rectangle") }
+                    .buttonStyle(LargeActionButtonStyle())
                     .disabled(model.markedRange == nil)
                 Button {
                     model.stopPlayback()
                     model.showExport = true
                 } label: { Label("Export…", systemImage: "square.and.arrow.up") }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(LargeActionButtonStyle(prominent: true))
                     .disabled(model.exportSegments.isEmpty)
                 Spacer().frame(width: 130)
             }
@@ -239,5 +240,36 @@ struct TimelineBar: View {
         p.addLine(to: CGPoint(x: x, y: h - 1))
         p.addLine(to: CGPoint(x: x + d, y: h - 1))
         ctx.stroke(p, with: .color(.primary), lineWidth: 2)
+    }
+}
+
+// MARK: - 1.5× action buttons (Add Segment, Export…)
+
+/// Push button 1.5× the size of a `.large` macOS button: 20 pt text (vs 13 pt), ~42 pt tall (vs ~28 pt).
+struct LargeActionButtonStyle: ButtonStyle {
+    var prominent = false
+    func makeBody(configuration: Configuration) -> some View {
+        LargeActionButtonBody(configuration: configuration, prominent: prominent)
+    }
+}
+
+private struct LargeActionButtonBody: View {
+    let configuration: ButtonStyleConfiguration
+    let prominent: Bool
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        configuration.label
+            .font(.system(size: 20, weight: prominent ? .semibold : .regular))
+            .lineLimit(1)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 42)
+            .foregroundStyle(prominent ? Color.white : Color.primary)
+            .background(RoundedRectangle(cornerRadius: 9)
+                .fill(prominent ? Color.accentColor : Color.primary.opacity(0.10)))
+            .overlay(RoundedRectangle(cornerRadius: 9)
+                .fill(Color.black.opacity(configuration.isPressed ? 0.18 : 0)))
+            .opacity(isEnabled ? 1 : 0.4)
+            .contentShape(RoundedRectangle(cornerRadius: 9))
     }
 }
