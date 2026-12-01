@@ -6,8 +6,8 @@
 #   ./build_app.sh --release     universal + zip for GitHub (dist/K24-Cutter-2-v<ver>-macOS.zip), no install
 # Flags can be combined.
 set -e
-VERSION="1.2"
-BUILD="3"
+VERSION="1.3"
+BUILD="4"
 INSTALL=1
 UNIVERSAL=0
 ZIP=0

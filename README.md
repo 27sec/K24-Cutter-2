@@ -4,17 +4,18 @@ macOS app (Swift / SwiftUI) for cutting TV recordings (.ts / .m2ts / .mp4 / .mkv
 
 ![K24 Cutter 2: preview, thumbnail strip, timeline with kept segments (green) and current selection (blue), segment list](docs/screenshot.png)
 
-**Download:** [latest release](https://github.com/27sec/K24-Cutter-2/releases/latest) (v1.2, universal: Apple Silicon + Intel, macOS 13 or later)
+**Download:** [latest release](https://github.com/27sec/K24-Cutter-2/releases/latest) (v1.3, universal: Apple Silicon + Intel, macOS 13 or later)
 
 ## Install
-1. Download `K24-Cutter-2-v1.2-macOS.zip`, unzip it, and move **K24 Cutter 2.app** to Applications.
+1. Download `K24-Cutter-2-v1.3-macOS.zip`, unzip it, and move **K24 Cutter 2.app** to Applications.
 2. Install ffmpeg: `brew install ffmpeg`. It is not bundled. Frame-exact cuts use its libx264, libx265 and mpeg2video encoders, which the Homebrew build includes.
 3. The app is not notarized, so macOS blocks the first launch. Right-click the app → **Open**, or run:
    `xattr -dr com.apple.quarantine "/Applications/K24 Cutter 2.app"`
 
-## Changes since v1.2
-- Removed the timeline zoom and the 2× button size that v1.2 added. The buttons and timeline are as they were in v1.1.
-- **Clear Marks** and **Update Segment** stay on the left, next to the volume slider.
+## What's new in v1.3
+- **Add Segment (A)** and **Export…** are 1.5× larger so they are easier to hit. All other buttons keep their normal size.
+- **Clear Marks** and **Update Segment** moved to the left, next to the volume slider.
+- Removed the timeline zoom and the 2× button size added in v1.2.
 
 ## What's new in v1.1
 - **Frame-exact cuts**: segments start and end exactly on the marked frames instead of snapping to the previous keyframe, which could start up to about 0.5 s early. See [How cuts work](#how-cuts-work).
