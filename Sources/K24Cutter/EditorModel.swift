@@ -128,7 +128,9 @@ final class EditorModel: ObservableObject {
 
     // MARK: Navigation
 
-    func seek(to t: Double) {
+    /// `scrubbing`: called repeatedly while the timeline is dragged. Shows the nearest keyframe
+    /// only (fast) and skips the thumbnail strip; call `seek(to:)` on release for the exact frame.
+    func seek(to t: Double, scrubbing: Bool = false) {
         guard let info else { return }
         endTextEditing()
         let target = info.snap(min(max(0, t), info.lastFrameTime))
@@ -139,8 +141,8 @@ final class EditorModel: ObservableObject {
             return
         }
         let (w, h) = info.previewSize(maxWidth: 1280)
-        mainFrames?.request(.init(t: target, count: 1, w: w, h: h))
-        scheduleStrip()
+        mainFrames?.request(.init(t: target, count: 1, w: w, h: h, keyOnly: scrubbing))
+        if scrubbing { stripWork?.cancel() } else { scheduleStrip() }
     }
 
     /// Give keyboard focus back to the editor (shortcuts are ignored while a text field edits).

@@ -20,12 +20,16 @@ enum FrameDecoder {
     }
 
     /// Decode `count` frames starting at time `t` (frame accurate).
-    static func decode(_ info: MediaInfo, at t: Double, count: Int, w: Int, h: Int) -> [CGImage] {
+    /// With `keyOnly`, returns the keyframe at or before `t` instead: much faster on long-GOP
+    /// sources (e.g. 4K H.264 with a 2 s GOP) since nothing between keyframes is decoded.
+    static func decode(_ info: MediaInfo, at t: Double, count: Int, w: Int, h: Int,
+                       keyOnly: Bool = false) -> [CGImage] {
         guard let ffmpeg = FFTools.ffmpeg else { return [] }
         // seek a quarter frame early so float error never skips the wanted frame
         let seek = max(0, t - info.frameDuration * 0.25)
-        let args = ["-hide_banner", "-loglevel", "error", "-nostdin",
-                    "-ss", TimeFmt.arg(seek), "-i", info.url.path,
+        let fast = keyOnly ? ["-skip_frame", "nokey", "-noaccurate_seek"] : []
+        let args = ["-hide_banner", "-loglevel", "error", "-nostdin"] + fast +
+                   ["-ss", TimeFmt.arg(seek), "-i", info.url.path,
                     "-map", "0:v:0", "-an", "-sn", "-dn",
                     "-frames:v", "\(count)",
                     "-vf", videoFilter(info, w, h),
@@ -45,7 +49,7 @@ enum FrameDecoder {
 /// Serialises frame requests: while one decode runs, only the newest pending request is kept
 /// (so scrubbing stays responsive without spawning hundreds of ffmpeg processes).
 final class FrameRequester {
-    struct Request { var t: Double; var count: Int; var w: Int; var h: Int }
+    struct Request { var t: Double; var count: Int; var w: Int; var h: Int; var keyOnly = false }
 
     private let queue = DispatchQueue(label: "k24.frames", qos: .userInitiated)
     private var busy = false
@@ -74,7 +78,7 @@ final class FrameRequester {
         let gen = generation
         let info = self.info
         queue.async {
-            let imgs = FrameDecoder.decode(info, at: r.t, count: r.count, w: r.w, h: r.h)
+            let imgs = FrameDecoder.decode(info, at: r.t, count: r.count, w: r.w, h: r.h, keyOnly: r.keyOnly)
             DispatchQueue.main.async {
                 DebugLog.log("result t=\(r.t) imgs=\(imgs.count) gen=\(gen)/\(self.generation)")
                 self.busy = false

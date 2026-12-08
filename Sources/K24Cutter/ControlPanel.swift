@@ -224,10 +224,15 @@ struct TimelineBar: View {
             }
             .frame(width: w, height: h)
             .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0).onChanged { g in
-                let t = Double(min(max(0, g.location.x), w) / w) * dur
-                model.seek(to: t)
-            })
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { g in
+                    let t = Double(min(max(0, g.location.x), w) / w) * dur
+                    model.seek(to: t, scrubbing: true)
+                }
+                .onEnded { g in
+                    let t = Double(min(max(0, g.location.x), w) / w) * dur
+                    model.seek(to: t)
+                })
         }
         .help("Red = removed, green = segments to keep, blue = current START→END selection")
     }
