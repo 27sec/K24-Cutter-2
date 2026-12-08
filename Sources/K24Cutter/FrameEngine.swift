@@ -22,18 +22,38 @@ enum FrameDecoder {
     /// Decode `count` frames starting at time `t` (frame accurate).
     /// With `keyOnly`, returns the keyframe at or before `t` instead: much faster on long-GOP
     /// sources (e.g. 4K H.264 with a 2 s GOP) since nothing between keyframes is decoded.
+    ///
+    /// ffmpeg's input seek on MPEG-TS often lands *after* the target (up to a whole GOP), so a
+    /// plain `-ss t` can return a frame seconds later. Like the exporter, seek `margin` seconds
+    /// early and pick frames by their exact source timestamps (`-copyts` + `trim`). If the
+    /// window comes back short (the seek still overshot), retry once with a wide margin.
     static func decode(_ info: MediaInfo, at t: Double, count: Int, w: Int, h: Int,
                        keyOnly: Bool = false) -> [CGImage] {
+        let imgs = decode(info, at: t, count: count, w: w, h: h, keyOnly: keyOnly, margin: 2.5)
+        let want = keyOnly ? 1 : count
+        let framesLeft = Int(((info.duration - t) * info.fps).rounded(.down))
+        if imgs.count >= min(want, max(1, framesLeft)) || t < 2.5 { return imgs }
+        DebugLog.log("decode t=\(t) short (\(imgs.count)/\(want)), retrying with wide margin")
+        let retry = decode(info, at: t, count: count, w: w, h: h, keyOnly: keyOnly, margin: 12)
+        return retry.count > imgs.count ? retry : imgs
+    }
+
+    private static func decode(_ info: MediaInfo, at t: Double, count: Int, w: Int, h: Int,
+                               keyOnly: Bool, margin: Double) -> [CGImage] {
         guard let ffmpeg = FFTools.ffmpeg else { return [] }
-        // seek a quarter frame early so float error never skips the wanted frame
-        let seek = max(0, t - info.frameDuration * 0.25)
-        let fast = keyOnly ? ["-skip_frame", "nokey", "-noaccurate_seek"] : []
-        let args = ["-hide_banner", "-loglevel", "error", "-nostdin"] + fast +
-                   ["-ss", TimeFmt.arg(seek), "-i", info.url.path,
-                    "-map", "0:v:0", "-an", "-sn", "-dn",
-                    "-frames:v", "\(count)",
-                    "-vf", videoFilter(info, w, h),
-                    "-f", "rawvideo", "-pix_fmt", "bgra", "pipe:1"]
+        let fd = info.frameDuration
+        // -ss is relative to the file start; with -copyts, frame timestamps are absolute
+        func abs(_ x: Double) -> String { TimeFmt.arg(x + info.formatStart) }
+        let window = keyOnly
+            ? "trim=end=\(abs(t + fd / 2))"                                       // keyframes up to t
+            : "trim=start=\(abs(t - fd / 2)):end=\(abs(t + (Double(count) - 0.5) * fd))"
+        var args = ["-hide_banner", "-loglevel", "error", "-nostdin"]
+        if keyOnly { args += ["-skip_frame", "nokey"] }
+        args += ["-copyts", "-ss", TimeFmt.arg(max(0, t - margin)), "-i", info.url.path,
+                 "-map", "0:v:0", "-an", "-sn", "-dn",
+                 "-vf", window + "," + videoFilter(info, w, h)]
+        if !keyOnly { args += ["-frames:v", "\(count)"] }
+        args += ["-f", "rawvideo", "-pix_fmt", "bgra", "pipe:1"]
         guard let r = try? FFTools.run(ffmpeg, args) else { return [] }
         let size = w * h * 4
         var images: [CGImage] = []
@@ -42,6 +62,8 @@ enum FrameDecoder {
             if let img = makeImage(r.out.subdata(in: off..<(off + size)), w, h) { images.append(img) }
             off += size
         }
+        // keyOnly: the last keyframe in the window is the one nearest to t
+        if keyOnly, let last = images.last { return [last] }
         return images
     }
 }
@@ -175,10 +197,12 @@ final class PlaybackEngine {
     }
 
     private func videoLoop(_ s: Session, from t: Double, waitAudio: Bool) {
+        // seek early and trim by source timestamp: a plain -ss on MPEG-TS can overshoot by a GOP
+        let start = TimeFmt.arg(t - info.frameDuration / 2 + info.formatStart)
         let args = ["-hide_banner", "-loglevel", "error", "-nostdin",
-                    "-ss", TimeFmt.arg(max(0, t - info.frameDuration * 0.25)), "-i", info.url.path,
+                    "-copyts", "-ss", TimeFmt.arg(max(0, t - 2.5)), "-i", info.url.path,
                     "-map", "0:v:0", "-an", "-sn", "-dn",
-                    "-vf", FrameDecoder.videoFilter(info, width, height),
+                    "-vf", "trim=start=\(start)," + FrameDecoder.videoFilter(info, width, height),
                     "-f", "rawvideo", "-pix_fmt", "bgra", "pipe:1"]
         guard let (proc, fd) = spawn(args, s) else { return }
         defer { if proc.isRunning { proc.terminate() } }
@@ -232,8 +256,9 @@ final class PlaybackEngine {
         var scheduled = 0
         defer { if scheduled < 4 { s.audioReady.signal() } }
         let args = ["-hide_banner", "-loglevel", "error", "-nostdin",
-                    "-ss", TimeFmt.arg(t), "-i", info.url.path,
+                    "-copyts", "-ss", TimeFmt.arg(max(0, t - 2.5)), "-i", info.url.path,
                     "-map", "0:a:0", "-vn", "-sn", "-dn",
+                    "-af", "atrim=start=\(TimeFmt.arg(t + info.formatStart))",
                     "-ac", "2", "-ar", "48000", "-f", "f32le", "pipe:1"]
         guard let player = s.player, let (proc, fd) = spawn(args, s) else { return }
         defer { if proc.isRunning { proc.terminate() } }
