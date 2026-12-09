@@ -4,13 +4,17 @@ macOS app (Swift / SwiftUI) for cutting TV recordings (.ts / .m2ts / .mp4 / .mkv
 
 ![K24 Cutter 2: preview, thumbnail strip, timeline with kept segments (green) and current selection (blue), segment list](docs/screenshot.png)
 
-**Download:** [latest release](https://github.com/27sec/K24-Cutter-2/releases/latest) (v1.3, universal: Apple Silicon + Intel, macOS 13 or later)
+**Download:** [latest release](https://github.com/27sec/K24-Cutter-2/releases/latest) (v1.4, universal: Apple Silicon + Intel, macOS 13 or later)
 
 ## Install
-1. Download `K24-Cutter-2-v1.3-macOS.zip`, unzip it, and move **K24 Cutter 2.app** to Applications.
+1. Download `K24-Cutter-2-v1.4-macOS.zip`, unzip it, and move **K24 Cutter 2.app** to Applications.
 2. Install ffmpeg: `brew install ffmpeg`. It is not bundled. Frame-exact cuts use its libx264, libx265 and mpeg2video encoders, which the Homebrew build includes.
 3. The app is not notarized, so macOS blocks the first launch. Right-click the app → **Open**, or run:
    `xattr -dr com.apple.quarantine "/Applications/K24 Cutter 2.app"`
+
+## What's new in v1.4
+- **Faster timeline scrubbing**: while you drag the timeline, the preview shows the nearest keyframe, which is about 5× faster on 4K H.264 recordings. The exact frame is shown when you release the mouse.
+- Fixed: on MPEG-TS files the preview could show a frame up to about 2 s after the cursor, so it did not match the selected thumbnail. The thumbnail strip and playback now start on the right frame too.
 
 ## What's new in v1.3
 - **Add Segment (A)** and **Export…** are 1.5× larger so they are easier to hit. All other buttons keep their normal size.
@@ -33,7 +37,7 @@ macOS app (Swift / SwiftUI) for cutting TV recordings (.ts / .m2ts / .mp4 / .mkv
 
 ## Usage
 1. Open a file (⌘O) or drag it onto the window.
-2. Move to the start point, press `[` / `I` (or the ⇤ button) = Trim Start.
+2. Move to the start point (drag the timeline, then click a thumbnail or use ←/→ for the exact frame), press `[` / `I` (or the ⇤ button) = Trim Start.
 3. Move to the end point, press `]` / `O` (or the ⇥ button) = Trim End.
 4. Press `A` / "Add Segment" to add it to the Segment list. Repeat for every part you want to keep.
 5. Click "Export…" and choose the container (same as source / TS / MP4 / MKV) and whether to join into one file or write one file per segment.
